@@ -1,8 +1,10 @@
 import { createApp } from './app.js';
+import { loadImage } from './core/assets.js';
 import { createInput } from './core/input.js';
 import { createLoop } from './core/loop.js';
 import { defaultStorage } from './core/storage.js';
 import { fitViewport } from './core/viewport.js';
+import { CAT_SHEET, ITEM_SHEET, setSpriteImages } from './render/sprites.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -40,6 +42,7 @@ window.addEventListener('keydown', (event) => {
 function render() {
   // Draw in world units; the transform maps them to backing-store pixels.
   ctx.setTransform(viewport.renderScale, 0, 0, viewport.renderScale, 0, 0);
+  ctx.imageSmoothingEnabled = false; // keep pixel art crisp; resizing the canvas resets this
   app.render(ctx);
 }
 
@@ -70,6 +73,13 @@ if (import.meta.env.DEV) {
     },
     render,
   };
+}
+
+// Sprites load in the background; until then the game draws placeholder shapes.
+for (const [name, sheet] of Object.entries({ cat: CAT_SHEET, items: ITEM_SHEET })) {
+  loadImage(sheet.url)
+    .then((image) => setSpriteImages({ [name]: image }))
+    .catch((error) => console.warn(error.message));
 }
 
 resize();

@@ -1,7 +1,9 @@
 // Shared canvas drawing in world units. Placeholder shapes until milestone 5 brings sprites.
+import { CAT_SPRITE_SCALE } from '../config.js';
 import { WORLD } from '../core/viewport.js';
 import { comboMultiplier } from '../game/game.js';
 import { ITEM_TYPES } from '../game/items.js';
+import { CAT_SHEET, ITEM_SHEET, catAnimation, frameIndex, itemFrame, spriteImage } from './sprites.js';
 
 export const COLORS = Object.freeze({
   background: '#fbe9d0',
@@ -30,6 +32,39 @@ export function drawDim(ctx, alpha = 0.75) {
   ctx.fillRect(0, 0, WORLD.width, WORLD.height);
 }
 
+/**
+ * Draws a cat animation frame with its feet on `bottom`, centred on `centerX`.
+ * The sheet faces left; facing 1 mirrors it. Falls back to a box until the image loads.
+ */
+export function drawCatSprite(ctx, { centerX, bottom, facing = -1, animation, seconds, scale = CAT_SPRITE_SCALE }) {
+  const image = spriteImage('cat');
+  const size = CAT_SHEET.frameSize * scale;
+  if (!image) {
+    drawCat(ctx, centerX - size / 2, bottom - size * 0.75, size, size * 0.75);
+    return;
+  }
+  const anim = CAT_SHEET.animations[animation];
+  const frame = frameIndex(anim, seconds);
+  const s = CAT_SHEET.frameSize;
+  ctx.save();
+  ctx.translate(Math.round(centerX), Math.round(bottom));
+  if (facing === 1) ctx.scale(-1, 1);
+  ctx.drawImage(image, frame * s, anim.row * s, s, s, -size / 2, -size, size, size);
+  ctx.restore();
+}
+
+function drawItem(ctx, item) {
+  const image = spriteImage('items');
+  if (!image) {
+    ctx.fillStyle = ITEM_TYPES[item.type].color;
+    ctx.fillRect(item.x, item.y, item.width, item.height);
+    return;
+  }
+  const s = ITEM_SHEET.frameSize;
+  ctx.drawImage(image, itemFrame(item.type) * s, 0, s, s, Math.round(item.x), Math.round(item.y), item.width, item.height);
+}
+
+/** Placeholder box cat, used only until the sprite sheet has loaded. */
 export function drawCat(ctx, x, y, width, height) {
   ctx.fillStyle = COLORS.cat;
   ctx.fillRect(x, y, width, height);
@@ -55,17 +90,24 @@ export function drawHeart(ctx, x, y, size) {
   ctx.fill();
 }
 
-/** Items and the cat. The cat blinks while invulnerable. */
-export function drawWorld(ctx, game) {
+/**
+ * Items and the cat. The cat blinks while invulnerable.
+ * `animationOverride` forces a cat animation (game over uses 'frighten').
+ */
+export function drawWorld(ctx, game, { animationOverride = null, seconds = game.elapsed } = {}) {
   drawBackground(ctx);
-  for (const item of game.items) {
-    ctx.fillStyle = ITEM_TYPES[item.type].color;
-    ctx.fillRect(item.x, item.y, item.width, item.height);
-  }
+  for (const item of game.items) drawItem(ctx, item);
+
   const blinkHidden = game.invulnerable > 0 && Math.floor(game.invulnerable * 10) % 2 === 0;
-  if (!blinkHidden) {
+  if (!blinkHidden || animationOverride) {
     const { cat } = game;
-    drawCat(ctx, cat.x, cat.y, cat.width, cat.height);
+    drawCatSprite(ctx, {
+      centerX: cat.x + cat.width / 2,
+      bottom: cat.y + cat.height,
+      facing: cat.facing,
+      animation: animationOverride ?? catAnimation(cat, game),
+      seconds,
+    });
   }
 }
 

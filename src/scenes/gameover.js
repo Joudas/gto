@@ -28,7 +28,7 @@ export function createGameOverScene(app) {
       else if (code === 'Escape') app.go('title');
     },
     render(ctx) {
-      drawWorld(ctx, app.game);
+      drawWorld(ctx, app.game, { animationOverride: 'frighten', seconds: (app.now() - enteredAt) / 1000 });
       drawDim(ctx);
       const cx = WORLD.width / 2;
       drawText(ctx, 'Game over', cx, 190, { size: 40, bold: true, color: COLORS.white });

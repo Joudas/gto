@@ -11,8 +11,12 @@ export const CAT = Object.freeze({
 });
 
 export const ITEM = Object.freeze({
-  size: 40,
+  /** 16 px pixel art drawn at 3x, so every source pixel stays square. */
+  size: 48,
 });
+
+/** Pixel art scale for the 16 px cat sprite (64 x 64 on screen). */
+export const CAT_SPRITE_SCALE = 4;
 
 /** Hitboxes are this fraction of the sprite size, so near misses feel fair. */
 export const HITBOX_SCALE = 0.7;

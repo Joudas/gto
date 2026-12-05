@@ -7,6 +7,10 @@ export function createCat() {
     y: WORLD.height - CAT.height - CAT.bottomMargin,
     width: CAT.width,
     height: CAT.height,
+    /** True when the cat actually moved this frame (drives the walk animation). */
+    moving: false,
+    /** -1 left, 1 right. Starts left, matching the sprite sheet. */
+    facing: -1,
   };
 }
 
@@ -15,6 +19,7 @@ export function createCat() {
  * maxSpeed without overshooting. The cat is always kept inside the world.
  */
 export function updateCat(cat, dt, { targetX, keyDir }) {
+  const before = cat.x;
   if (keyDir !== 0) {
     cat.x += keyDir * CAT.keySpeed * dt;
   } else if (targetX !== null) {
@@ -23,4 +28,8 @@ export function updateCat(cat, dt, { targetX, keyDir }) {
     cat.x += Math.abs(distance) <= step ? distance : Math.sign(distance) * step;
   }
   cat.x = Math.min(Math.max(cat.x, 0), WORLD.width - cat.width);
+
+  const moved = cat.x - before;
+  cat.moving = Math.abs(moved) > 1e-6;
+  if (cat.moving) cat.facing = Math.sign(moved);
 }

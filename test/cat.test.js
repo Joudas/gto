@@ -41,6 +41,30 @@ describe('cat movement', () => {
     expect(cat.x - start).toBeCloseTo(CAT.keySpeed * 0.1);
   });
 
+  it('starts still and facing left, like the sprite sheet', () => {
+    const cat = createCat();
+    expect(cat.moving).toBe(false);
+    expect(cat.facing).toBe(-1);
+  });
+
+  it('records movement and facing direction for the animation', () => {
+    const cat = createCat();
+    updateCat(cat, 0.1, { targetX: null, keyDir: 1 });
+    expect(cat.moving).toBe(true);
+    expect(cat.facing).toBe(1);
+    updateCat(cat, 0.1, { targetX: 0, keyDir: 0 });
+    expect(cat.facing).toBe(-1);
+    updateCat(cat, 0.1, idle);
+    expect(cat.moving).toBe(false);
+    expect(cat.facing).toBe(-1); // keeps the last direction when still
+  });
+
+  it('is not moving while pushed against a wall', () => {
+    const cat = createCat();
+    for (let i = 0; i < 100; i++) updateCat(cat, 0.05, { targetX: null, keyDir: -1 });
+    expect(cat.moving).toBe(false);
+  });
+
   it('never leaves the world', () => {
     const cat = createCat();
     for (let i = 0; i < 100; i++) updateCat(cat, 0.05, { targetX: null, keyDir: -1 });
