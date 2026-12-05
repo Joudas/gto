@@ -10,6 +10,10 @@ Branch: feat/skeleton (milestone 1). Delivery: ask-on-risk. Test runner: Vitest 
 - S3: Loop rule from design doc: "`update(dt)` then `render()` each frame via `requestAnimationFrame`; clamp `dt` to 0.05 s so a background tab doesn't make items jump."
 - S4: Scaling rule from design doc: "the game runs in a 360 × 640 logical world; the canvas scales to fit the screen keeping aspect ratio, with themed bars on the sides." and "canvas backing size = CSS size × `devicePixelRatio` (capped at 2 for performance)."
 - S5: Touch rules needed from day one: "`touch-action: none`, `overscroll-behavior: none`, no text selection or long-press menu on the canvas."
+- S6 (milestone 2, "Core loop with boxes"): "cat moves with touch / mouse / keys; one item type falls; collision; score."
+- S7: Controls from design doc: touch/mouse "Cat moves toward the finger's x with a max speed (no teleport)"; "Arrow keys or A / D: Constant speed left / right"; "All input goes through one Input module that outputs a single target x"; "Use **Pointer Events**".
+- S8: Collision from design doc: "The cat catches an item when their hitboxes overlap." and "Hitboxes: smaller than the sprites (about 70%)".
+- S9: Score from design doc: "Small fish | Good | +10 points". Items spawn "at random x positions at the top and fall straight down"; start values "Fall speed 180 px/s", "Spawn interval 1.1 s". Missed fish: "no penalty in the MVP".
 
 ## Tasks
 
@@ -18,8 +22,11 @@ Branch: feat/skeleton (milestone 1). Delivery: ask-on-risk. Test runner: Vitest 
 | T1 | S1, S2 | inline | done | Vite 8.4.1, `npm run build` OK (2.3 kB JS) |
 | T2 | S3 | inline | done | RED: test files failed (no module); GREEN: test/loop.test.js 6 tests |
 | T3 | S4, S5 | inline | done | GREEN: test/viewport.test.js 7 tests; browser check 375x812 @2x → canvas 750x1333, letterboxed, touch-action none |
+| T4 | S6, S7 | inline | done | RED: 4 new test files failed (no modules); GREEN: input 7 + cat 6 tests; browser: mouse over left bar moves cat left, ArrowRight moves it right |
+| T5 | S6, S8, S9 | inline | done | GREEN: collision 5 + game 6 tests; browser: score reached 20 catching boxes |
 
 ## Log
 
 - L1 (2026-12-04): "Sí, continua con el milestone 1" (user accepted the default open decisions: vanilla Canvas + Vite, plain JavaScript, English UI, GitHub Pages).
 - L2 (2026-12-04): Milestone 1 done. Tests 13/13 pass, build OK, checked in browser at desktop and 375x812 mobile. Engram mirror pending (memory tool unavailable this session). Next: milestone 2, core loop with boxes (input module, one falling item, collision, score).
+- L3 (2026-12-05): "Empieza con el milestone 2". Done on branch feat/core-loop: tests 37/37, build OK, browser check with mouse and keyboard. Pointer events listen on window so the side bars also steer (touch-action none on body). Cat follow speed set to 900 px/s (design doc gave no number). Object pooling deferred to milestone 3. Real-phone touch test still pending. Next: milestone 3, rules (7 item types, lives, combo, invulnerability, difficulty curve, game over, high score).

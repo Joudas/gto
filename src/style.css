@@ -14,6 +14,10 @@ body {
   background: #2b2340;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  /* Dragging anywhere (bars included) steers the cat, so block browser gestures everywhere. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #game {

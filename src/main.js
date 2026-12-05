@@ -1,5 +1,7 @@
 import { createLoop } from './core/loop.js';
+import { createInput } from './core/input.js';
 import { fitViewport, WORLD } from './core/viewport.js';
+import { createGame, updateGame } from './game/game.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -16,15 +18,14 @@ function resize() {
   canvas.style.top = `${viewport.offsetY}px`;
 }
 
-// Milestone 1 placeholder scene: one falling box proves delta-time motion and scaling.
-const box = { x: WORLD.width / 2 - 20, y: -40, size: 40, speed: 180 };
-let fps = 0;
+// Pointer events on the whole window: the finger can be anywhere, including the side bars.
+const input = createInput({
+  element: window,
+  keyTarget: window,
+  toWorld: (x, y) => viewport.toWorld(x, y),
+});
 
-function update(dt) {
-  box.y += box.speed * dt;
-  if (box.y > WORLD.height) box.y = -box.size;
-  if (dt > 0) fps += (1 / dt - fps) * 0.1;
-}
+const game = createGame();
 
 function render() {
   // Draw in world units; the transform maps them to backing-store pixels.
@@ -33,19 +34,21 @@ function render() {
   ctx.fillStyle = '#fbe9d0';
   ctx.fillRect(0, 0, WORLD.width, WORLD.height);
 
+  // Placeholder boxes until milestone 5 brings sprites.
   ctx.fillStyle = '#4a90d9';
-  ctx.fillRect(box.x, box.y, box.size, box.size);
+  for (const item of game.items) ctx.fillRect(item.x, item.y, item.width, item.height);
 
-  // Cat placeholder at the bottom.
+  const { cat } = game;
   ctx.fillStyle = '#f2994a';
-  ctx.fillRect(WORLD.width / 2 - 32, WORLD.height - 80, 64, 48);
+  ctx.fillRect(cat.x, cat.y, cat.width, cat.height);
 
   ctx.fillStyle = '#2b2340';
-  ctx.font = '14px system-ui, sans-serif';
-  ctx.fillText(`${Math.round(fps)} fps`, 8, 20);
+  ctx.font = 'bold 20px system-ui, sans-serif';
+  ctx.textBaseline = 'top';
+  ctx.fillText(`Score: ${game.score}`, 12, 12);
 }
 
-const loop = createLoop({ update, render });
+const loop = createLoop({ update: (dt) => updateGame(game, dt, input), render });
 
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => {
