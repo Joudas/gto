@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGame, updateGame, addItem, comboMultiplier } from '../src/game/game.js';
+import { createGame, updateGame, addItem, comboMultiplier, drainEvents } from '../src/game/game.js';
 import { ITEM, LIVES, INVULNERABLE_TIME, MAGNET } from '../src/config.js';
 import { WORLD } from '../src/core/viewport.js';
 
@@ -174,6 +174,52 @@ describe('lives and game over', () => {
     expect(game.items.at(-1).y).toBe(snapshot.y);
     expect(game.elapsed).toBe(snapshot.elapsed);
     expect(game.score).toBe(snapshot.score);
+  });
+});
+
+describe('game events for sound and vibration', () => {
+  it('emits catch, goldenCatch and comboUp', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'smallFish');
+    expect(drainEvents(game)).toEqual(['catch']);
+    catchItem(game, 'goldenFish');
+    expect(drainEvents(game)).toEqual(['goldenCatch']);
+    for (let i = 0; i < 2; i++) catchItem(game, 'smallFish');
+    drainEvents(game);
+    catchItem(game, 'smallFish'); // 5th in a row: multiplier x1 -> x2
+    expect(drainEvents(game)).toEqual(['catch', 'comboUp']);
+  });
+
+  it('emits hurt on a bad item, plus lowLife when one life is left', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'cucumber');
+    expect(drainEvents(game)).toEqual(['hurt']);
+    run(game, INVULNERABLE_TIME + 0.05);
+    drainEvents(game);
+    catchItem(game, 'waterDrop');
+    expect(drainEvents(game)).toEqual(['hurt', 'lowLife']);
+  });
+
+  it('emits nothing for a bad item caught while invulnerable', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'cucumber');
+    drainEvents(game);
+    catchItem(game, 'cucumber');
+    expect(drainEvents(game)).toEqual([]);
+  });
+
+  it('emits powerUp for the yarn ball and the milk bowl', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'yarnBall');
+    catchItem(game, 'milkBowl');
+    expect(drainEvents(game)).toEqual(['powerUp', 'powerUp']);
+  });
+
+  it('clears events once drained', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'smallFish');
+    drainEvents(game);
+    expect(drainEvents(game)).toEqual([]);
   });
 });
 

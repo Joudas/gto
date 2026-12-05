@@ -23,7 +23,16 @@ export function createGame({ rng = Math.random } = {}) {
     invulnerable: 0,
     magnet: 0,
     over: false,
+    /** Things that happened this frame, for sound and vibration. Read with drainEvents(). */
+    events: [],
   };
+}
+
+/** Returns the events since the last call and clears them. */
+export function drainEvents(game) {
+  const events = game.events;
+  game.events = [];
+  return events;
 }
 
 export function comboMultiplier(streak) {
@@ -53,19 +62,24 @@ function onCatch(game, item) {
   const type = ITEM_TYPES[item.type];
 
   if (type.kind === 'fish') {
+    const multiplierBefore = comboMultiplier(game.streak);
     game.streak += 1;
     game.caught += 1;
     game.score += type.points * comboMultiplier(game.streak);
+    game.events.push(item.type === 'goldenFish' ? 'goldenCatch' : 'catch');
+    if (comboMultiplier(game.streak) > multiplierBefore) game.events.push('comboUp');
   } else if (type.kind === 'bad') {
     if (game.invulnerable > 0) return;
     game.lives -= 1;
     game.streak = 0;
     game.invulnerable = INVULNERABLE_TIME;
+    game.events.push('hurt');
+    if (game.lives === 1) game.events.push('lowLife');
     if (game.lives <= 0) game.over = true;
-  } else if (type.effect === 'magnet') {
-    game.magnet = MAGNET.duration;
-  } else if (type.effect === 'life') {
-    game.lives = Math.min(game.lives + 1, LIVES.max);
+  } else {
+    if (type.effect === 'magnet') game.magnet = MAGNET.duration;
+    if (type.effect === 'life') game.lives = Math.min(game.lives + 1, LIVES.max);
+    game.events.push('powerUp');
   }
 }
 

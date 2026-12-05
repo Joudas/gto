@@ -25,4 +25,4 @@ Each frame is 16 × 16 px; the cat faces left. One animation per row:
 
 ## Sound
 
-None yet.
+All sound effects and the music loop are synthesized at runtime with the Web Audio API (`src/audio/`). No audio files are used.

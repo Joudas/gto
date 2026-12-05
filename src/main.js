@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createAudio } from './audio/audio.js';
 import { loadImage } from './core/assets.js';
 import { createInput } from './core/input.js';
 import { createLoop } from './core/loop.js';
@@ -28,13 +29,23 @@ const input = createInput({
   toWorld: (x, y) => viewport.toWorld(x, y),
 });
 
-const app = createApp({ storage: defaultStorage(), input });
+const audio = createAudio({ AudioContextClass: window.AudioContext ?? window.webkitAudioContext });
 
+const app = createApp({
+  storage: defaultStorage(),
+  input,
+  audio,
+  vibrate: (ms) => navigator.vibrate?.(ms),
+});
+
+// Browsers only allow audio after a user gesture, so every tap or key press unlocks it first.
 window.addEventListener('pointerdown', (event) => {
+  audio.unlock();
   const { x, y } = viewport.toWorld(event.clientX, event.clientY);
   app.pointerDown(x, y);
 });
 window.addEventListener('keydown', (event) => {
+  audio.unlock();
   if (event.repeat) return;
   app.keyDown(event.code);
 });
@@ -46,7 +57,13 @@ function render() {
   app.render(ctx);
 }
 
-const loop = createLoop({ update: app.update, render });
+const loop = createLoop({
+  update: (dt) => {
+    app.update(dt);
+    audio.update(); // keep music notes scheduled ahead
+  },
+  render,
+});
 
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => {
@@ -63,6 +80,7 @@ document.addEventListener('visibilitychange', () => {
 if (import.meta.env.DEV) {
   window.__catCatch = {
     app,
+    audio,
     step(seconds = 1, dt = 1 / 60) {
       for (let t = 0; t < seconds; t += dt) app.update(dt);
       render();

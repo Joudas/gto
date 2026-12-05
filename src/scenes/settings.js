@@ -2,7 +2,7 @@ import { RESET_CONFIRM_TIME } from '../config.js';
 import { clearHighScore } from '../core/storage.js';
 import { WORLD } from '../core/viewport.js';
 import { drawBackground, drawText } from '../render/draw.js';
-import { drawButton, hitTest } from '../ui/button.js';
+import { drawButton } from '../ui/button.js';
 import { BUTTONS } from '../ui/layout.js';
 
 const TOGGLES = [
@@ -33,16 +33,17 @@ export function createSettingsScene(app) {
     enter() {
       confirmUntil = 0;
       resetDone = false;
+      app.setMusicWanted(true);
     },
     pointerDown(x, y) {
       for (const { key } of TOGGLES) {
-        if (hitTest(BUTTONS[key], x, y)) {
+        if (app.pressed(BUTTONS[key], x, y)) {
           app.updateSettings({ [key]: !app.settings[key] });
           return;
         }
       }
-      if (hitTest(BUTTONS.reset, x, y)) onReset();
-      else if (hitTest(BUTTONS.back, x, y)) app.go('title');
+      if (app.pressed(BUTTONS.reset, x, y)) onReset();
+      else if (app.pressed(BUTTONS.back, x, y)) app.go('title');
     },
     keyDown(code) {
       if (code === 'Escape') app.go('title');
