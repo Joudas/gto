@@ -21,6 +21,14 @@ export function loadHighScore(storage) {
   }
 }
 
+export function clearHighScore(storage) {
+  try {
+    storage?.removeItem(HIGH_SCORE_KEY);
+  } catch {
+    // Blocked storage: nothing was saved to clear.
+  }
+}
+
 /** Saves `score` if it beats the stored one. Returns true for a new record. */
 export function saveHighScore(storage, score) {
   if (score <= loadHighScore(storage)) return false;

@@ -21,6 +21,10 @@ Branch: feat/skeleton (milestone 1). Delivery: ask-on-risk. Test runner: Vitest 
 - S14: Difficulty: "Fall speed 180 px/s, +6 px/s every 5 s, cap 480 px/s"; "Spawn interval 1.1 s, −0.03 s every 5 s, cap 0.45 s"; "Bad item share 30%, +1% every 10 s, cap 45%".
 - S15: "High score is saved in `localStorage`, wrapped in try/catch (private browsing can block it)." Game over shows "final score, best score, \"New record!\" badge" (full screen in milestone 4; milestone 3 uses a simple overlay with tap to restart).
 - S16: "Object pooling for falling items: reuse objects instead of creating new ones".
+- S17 (milestone 4, "Screens"): "title, pause, game over, settings; scene manager." Scenes: "one active scene at a time with `enter`, `update`, `render`, `exit`; a tiny scene manager switches them."
+- S18: Flow from the design doc diagram: Title → Play ("tap Play"); Title ↔ Settings ("Settings" / "Back"); Play → Pause ("Pause / app hidden"); Pause → Play ("Resume"); Pause → Title ("Quit"); Play → Game over ("0 lives"); Game over → Play ("Play again"); Game over → Title ("Menu"). "Pause triggers on the pause button, P / Esc, or when the app is hidden; Resume continues the same run."
+- S19: Screens: "**Title:** game logo, cat idle animation, Play button (large, thumb reachable), best score, settings gear." "**Play HUD:** score top-left, combo multiplier under it, hearts top-right, pause button in the top corner (at least 44 × 44 px touch target)." "**Game over:** score, best score, \"New record!\" badge, Play again (primary) and Menu." "**Settings:** music on/off, effects on/off, vibration on/off, reset high score (with confirmation), credits."
+- S20: "**First run:** a 3-second hint overlay (\"Drag to move. Catch fish, avoid cucumbers!\") shown once."
 
 ## Tasks
 
@@ -34,6 +38,8 @@ Branch: feat/skeleton (milestone 1). Delivery: ask-on-risk. Test runner: Vitest 
 | T6 | S10, S11, S14 | inline | done | RED: items/difficulty files failed (no module); GREEN: items 4 + difficulty 4 tests |
 | T7 | S10, S12, S13, S16 | inline | done | RED: 17 game tests failed; GREEN: game 19 tests; browser: 58 s simulated run ended with 0 lives, score 190 |
 | T8 | S10, S15 | inline | done | GREEN: storage 6 tests; browser: localStorage catCatch.highScore = 190, "New record!" shown, tap restarts |
+| T9 | S17 | inline | done | RED: scenes/ui/settings files failed (no module); GREEN: scenes 5 + ui 6 + settings 6 tests |
+| T10 | S18, S19, S20 | inline | done | RED: flow file failed; GREEN: flow 16 tests (first run caught an Object.assign getter bug); browser: title, hint, pause, game over (New record!), settings with reset confirmation all rendered |
 
 ## Log
 
@@ -41,3 +47,4 @@ Branch: feat/skeleton (milestone 1). Delivery: ask-on-risk. Test runner: Vitest 
 - L2 (2026-12-04): Milestone 1 done. Tests 13/13 pass, build OK, checked in browser at desktop and 375x812 mobile. Engram mirror pending (memory tool unavailable this session). Next: milestone 2, core loop with boxes (input module, one falling item, collision, score).
 - L3 (2026-12-05): "Empieza con el milestone 2". Done on branch feat/core-loop: tests 37/37, build OK, browser check with mouse and keyboard. Pointer events listen on window so the side bars also steer (touch-action none on body). Cat follow speed set to 900 px/s (design doc gave no number). Object pooling deferred to milestone 3. Real-phone touch test still pending. Next: milestone 3, rules (7 item types, lives, combo, invulnerability, difficulty curve, game over, high score).
 - L4 (2026-12-05): "Start milestone 3". Done on branch feat/rules: tests 63/63, build OK. Choices made where the doc gave no number: big fish falls 1.3x, magnet pull 360 px/s, bad items caught while invulnerable are consumed without penalty, power-ups keep a fixed 1% each as bad share rises (fish share shrinks), only missed fish break the combo. Added a dev-only `window.__catCatch` hook (step frames by hand) because the hidden preview pane pauses the game; verified it is stripped from the production build. Next: milestone 4, screens (title, pause, game over, settings, scene manager).
+- L5 (2026-12-05): "Start milestone 4". Done on branch feat/screens: tests 96/96, build OK. src/app.js wires shared state and the 5 scenes with no DOM, so the whole flow is unit tested. Own choices: pause button top-right with hearts to its left; Space also resumes; Escape leaves game over and settings; reset confirmation lasts 3 s; settings toggles only persist values (audio and vibration arrive in milestone 5); credits text points to CREDITS.md (file not created yet). Next: milestone 5, juice (sprites, animations, sound, music, effects).

@@ -32,6 +32,15 @@ export const COMBO_STEPS = Object.freeze([
   { streak: 5, multiplier: 2 },
 ]);
 
+/** First-run hint overlay duration, seconds. */
+export const HINT_TIME = 3;
+
+/** Game over ignores taps this long (seconds) so a drag in progress does not restart instantly. */
+export const GAME_OVER_INPUT_DELAY = 0.6;
+
+/** Reset high score needs a second tap within this many seconds. */
+export const RESET_CONFIRM_TIME = 3;
+
 /** Difficulty rises in steps with elapsed run time, each value capped. */
 export const DIFFICULTY = Object.freeze({
   fallSpeed: { start: 180, step: 6, everySeconds: 5, max: 480 },
