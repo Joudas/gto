@@ -100,5 +100,10 @@ for (const [name, sheet] of Object.entries({ cat: CAT_SHEET, items: ITEM_SHEET }
     .catch((error) => console.warn(error.message));
 }
 
+// Offline support, production only: in development a cache would hide code changes.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch((error) => console.warn(error.message));
+}
+
 resize();
 loop.start();
