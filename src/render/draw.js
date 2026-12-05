@@ -3,6 +3,7 @@ import { CAT_SPRITE_SCALE } from '../config.js';
 import { WORLD } from '../core/viewport.js';
 import { comboMultiplier } from '../game/game.js';
 import { ITEM_TYPES } from '../game/items.js';
+import { popupAlpha } from './effects.js';
 import { CAT_SHEET, ITEM_SHEET, catAnimation, frameIndex, itemFrame, spriteImage } from './sprites.js';
 
 export const COLORS = Object.freeze({
@@ -109,6 +110,24 @@ export function drawWorld(ctx, game, { animationOverride = null, seconds = game.
       seconds,
     });
   }
+  drawPopups(ctx, game.popups);
+}
+
+/** Floating "+10" style texts with a dark outline so they read on any background. */
+function drawPopups(ctx, popups) {
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  for (const popup of popups) {
+    ctx.globalAlpha = popupAlpha(popup);
+    ctx.strokeStyle = COLORS.ink;
+    ctx.strokeText(popup.text, popup.x, popup.y);
+    ctx.fillStyle = popup.text === '+1 life' ? COLORS.accent : COLORS.gold;
+    ctx.fillText(popup.text, popup.x, popup.y);
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** Score top-left, combo under it, hearts top-right next to the pause button. */

@@ -1,5 +1,5 @@
 // Pure game state and rules. No DOM, canvas or audio here, so it is unit tested.
-import { COMBO_STEPS, INVULNERABLE_TIME, ITEM, LIVES, MAGNET } from '../config.js';
+import { COMBO_STEPS, INVULNERABLE_TIME, ITEM, LIVES, MAGNET, POPUP, SHAKE } from '../config.js';
 import { WORLD } from '../core/viewport.js';
 import { createCat, updateCat } from './cat.js';
 import { hitbox, overlaps } from './collision.js';
@@ -25,7 +25,23 @@ export function createGame({ rng = Math.random } = {}) {
     over: false,
     /** Things that happened this frame, for sound and vibration. Read with drainEvents(). */
     events: [],
+    /** Floating texts { text, x, y, age } shown where an item was caught. */
+    popups: [],
+    /** Seconds of screen shake left. */
+    shake: 0,
   };
+}
+
+function addPopup(game, item, text) {
+  game.popups.push({ text, x: item.x + item.width / 2, y: item.y, age: 0 });
+}
+
+function updatePopups(game, dt) {
+  for (const popup of game.popups) {
+    popup.age += dt;
+    popup.y -= (POPUP.rise / POPUP.duration) * dt;
+  }
+  game.popups = game.popups.filter((popup) => popup.age < POPUP.duration);
 }
 
 /** Returns the events since the last call and clears them. */
@@ -65,7 +81,9 @@ function onCatch(game, item) {
     const multiplierBefore = comboMultiplier(game.streak);
     game.streak += 1;
     game.caught += 1;
-    game.score += type.points * comboMultiplier(game.streak);
+    const points = type.points * comboMultiplier(game.streak);
+    game.score += points;
+    addPopup(game, item, `+${points}`);
     game.events.push(item.type === 'goldenFish' ? 'goldenCatch' : 'catch');
     if (comboMultiplier(game.streak) > multiplierBefore) game.events.push('comboUp');
   } else if (type.kind === 'bad') {
@@ -73,12 +91,19 @@ function onCatch(game, item) {
     game.lives -= 1;
     game.streak = 0;
     game.invulnerable = INVULNERABLE_TIME;
+    game.shake = SHAKE.duration;
     game.events.push('hurt');
     if (game.lives === 1) game.events.push('lowLife');
     if (game.lives <= 0) game.over = true;
   } else {
-    if (type.effect === 'magnet') game.magnet = MAGNET.duration;
-    if (type.effect === 'life') game.lives = Math.min(game.lives + 1, LIVES.max);
+    if (type.effect === 'magnet') {
+      game.magnet = MAGNET.duration;
+      addPopup(game, item, 'Magnet!');
+    }
+    if (type.effect === 'life') {
+      game.lives = Math.min(game.lives + 1, LIVES.max);
+      addPopup(game, item, '+1 life');
+    }
     game.events.push('powerUp');
   }
 }
@@ -101,6 +126,8 @@ export function updateGame(game, dt, input) {
   game.elapsed += dt;
   game.invulnerable = Math.max(game.invulnerable - dt, 0);
   game.magnet = Math.max(game.magnet - dt, 0);
+  game.shake = Math.max(game.shake - dt, 0);
+  updatePopups(game, dt);
 
   updateCat(game.cat, dt, input);
 

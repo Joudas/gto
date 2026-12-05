@@ -2,6 +2,7 @@ import { HINT_TIME } from '../config.js';
 import { WORLD } from '../core/viewport.js';
 import { createGame, drainEvents, updateGame } from '../game/game.js';
 import { COLORS, drawHud, drawText, drawWorld } from '../render/draw.js';
+import { shakeOffset } from '../render/effects.js';
 import { BUTTONS } from '../ui/layout.js';
 
 const HURT_VIBRATION_MS = 50;
@@ -41,7 +42,12 @@ export function createPlayScene(app) {
       if (code === 'KeyP' || code === 'Escape') pause();
     },
     render(ctx) {
+      // Shake only the world; the HUD stays still so it remains readable.
+      const offset = shakeOffset(app.game.shake, app.game.elapsed);
+      ctx.save();
+      ctx.translate(offset.x, offset.y);
       drawWorld(ctx, app.game);
+      ctx.restore();
       drawHud(ctx, app.game, BUTTONS.pause);
       if (hintLeft > 0) {
         ctx.fillStyle = 'rgba(43, 35, 64, 0.8)';

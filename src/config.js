@@ -36,6 +36,12 @@ export const COMBO_STEPS = Object.freeze([
   { streak: 5, multiplier: 2 },
 ]);
 
+/** Floating score text: lifetime in seconds and how far it rises, px. */
+export const POPUP = Object.freeze({ duration: 0.8, rise: 40 });
+
+/** Screen shake on hurt: duration in seconds and max offset, px. */
+export const SHAKE = Object.freeze({ duration: 0.3, magnitude: 6 });
+
 /** First-run hint overlay duration, seconds. */
 export const HINT_TIME = 3;
 

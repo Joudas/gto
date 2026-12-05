@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, updateGame, addItem, comboMultiplier, drainEvents } from '../src/game/game.js';
-import { ITEM, LIVES, INVULNERABLE_TIME, MAGNET } from '../src/config.js';
+import { ITEM, LIVES, INVULNERABLE_TIME, MAGNET, POPUP, SHAKE } from '../src/config.js';
 import { WORLD } from '../src/core/viewport.js';
 
 const idle = { targetX: null, keyDir: 0 };
@@ -220,6 +220,56 @@ describe('game events for sound and vibration', () => {
     catchItem(game, 'smallFish');
     drainEvents(game);
     expect(drainEvents(game)).toEqual([]);
+  });
+});
+
+describe('score pop-ups', () => {
+  it('shows the points earned, including the combo multiplier, above the caught fish', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'smallFish');
+    expect(game.popups).toHaveLength(1);
+    expect(game.popups[0].text).toBe('+10');
+    expect(game.popups[0].x).toBeCloseTo(game.cat.x + game.cat.width / 2);
+
+    for (let i = 0; i < 4; i++) catchItem(game, 'smallFish'); // 5th catch is worth x2
+    expect(game.popups.at(-1).text).toBe('+20');
+  });
+
+  it('labels power-ups', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'yarnBall');
+    catchItem(game, 'milkBowl');
+    expect(game.popups.map((p) => p.text)).toEqual(['Magnet!', '+1 life']);
+  });
+
+  it('rises and disappears after its duration', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'smallFish');
+    const popup = game.popups[0];
+    const startY = popup.y;
+    updateGame(game, POPUP.duration / 2, idle);
+    expect(popup.y).toBeLessThan(startY);
+    run(game, POPUP.duration);
+    expect(game.popups).toHaveLength(0);
+  });
+});
+
+describe('screen shake', () => {
+  it('starts on hurt and wears off', () => {
+    const game = createGame({ rng: () => 0 });
+    expect(game.shake).toBe(0);
+    catchItem(game, 'cucumber');
+    expect(game.shake).toBeCloseTo(SHAKE.duration);
+    run(game, SHAKE.duration + 0.05);
+    expect(game.shake).toBe(0);
+  });
+
+  it('does not start for a bad item caught while invulnerable', () => {
+    const game = createGame({ rng: () => 0 });
+    catchItem(game, 'cucumber');
+    run(game, SHAKE.duration + 0.05); // still invulnerable (1 s), shake already over
+    catchItem(game, 'cucumber');
+    expect(game.shake).toBe(0);
   });
 });
 
