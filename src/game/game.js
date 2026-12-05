@@ -1,8 +1,10 @@
 // Pure game state and rules. No DOM, canvas or audio here, so it is unit tested.
-import { ITEM } from '../config.js';
+import { COMBO_STEPS, INVULNERABLE_TIME, ITEM, LIVES, MAGNET } from '../config.js';
 import { WORLD } from '../core/viewport.js';
 import { createCat, updateCat } from './cat.js';
 import { hitbox, overlaps } from './collision.js';
+import { difficultyAt } from './difficulty.js';
+import { ITEM_TYPES, pickItemType } from './items.js';
 
 /** @param {{rng?: () => number}} options rng returns [0, 1); injectable for tests */
 export function createGame({ rng = Math.random } = {}) {
@@ -10,45 +12,107 @@ export function createGame({ rng = Math.random } = {}) {
     rng,
     cat: createCat(),
     items: [],
+    pool: [],
+    elapsed: 0,
     spawnTimer: 0,
     score: 0,
+    streak: 0,
     caught: 0,
     missed: 0,
+    lives: LIVES.start,
+    invulnerable: 0,
+    magnet: 0,
+    over: false,
   };
 }
 
-function spawnItem(game) {
-  game.items.push({
-    x: game.rng() * (WORLD.width - ITEM.size),
-    y: -ITEM.size,
-    width: ITEM.size,
-    height: ITEM.size,
-    speed: ITEM.fallSpeed,
-    points: ITEM.points,
-  });
+export function comboMultiplier(streak) {
+  return COMBO_STEPS.find((step) => streak >= step.streak)?.multiplier ?? 1;
+}
+
+/** Adds an item of `type` at (x, y), reusing a pooled object when one is free. */
+export function addItem(game, type, x, y) {
+  const item = game.pool.pop() ?? {};
+  item.type = type;
+  item.x = x;
+  item.y = y;
+  item.width = ITEM.size;
+  item.height = ITEM.size;
+  item.speed = difficultyAt(game.elapsed).fallSpeed * ITEM_TYPES[type].speedMultiplier;
+  game.items.push(item);
+  return item;
+}
+
+function spawnRandomItem(game) {
+  const x = game.rng() * (WORLD.width - ITEM.size);
+  const type = pickItemType(game.rng, difficultyAt(game.elapsed).badShare);
+  addItem(game, type, x, -ITEM.size);
+}
+
+function onCatch(game, item) {
+  const type = ITEM_TYPES[item.type];
+
+  if (type.kind === 'fish') {
+    game.streak += 1;
+    game.caught += 1;
+    game.score += type.points * comboMultiplier(game.streak);
+  } else if (type.kind === 'bad') {
+    if (game.invulnerable > 0) return;
+    game.lives -= 1;
+    game.streak = 0;
+    game.invulnerable = INVULNERABLE_TIME;
+    if (game.lives <= 0) game.over = true;
+  } else if (type.effect === 'magnet') {
+    game.magnet = MAGNET.duration;
+  } else if (type.effect === 'life') {
+    game.lives = Math.min(game.lives + 1, LIVES.max);
+  }
+}
+
+function onFallOut(game, item) {
+  if (ITEM_TYPES[item.type].kind !== 'fish') return;
+  game.missed += 1;
+  game.streak = 0;
+}
+
+function pullTowardCat(game, item, dt) {
+  const distance = game.cat.x + game.cat.width / 2 - (item.x + item.width / 2);
+  const step = MAGNET.pullSpeed * dt;
+  item.x += Math.abs(distance) <= step ? distance : Math.sign(distance) * step;
 }
 
 export function updateGame(game, dt, input) {
+  if (game.over) return;
+
+  game.elapsed += dt;
+  game.invulnerable = Math.max(game.invulnerable - dt, 0);
+  game.magnet = Math.max(game.magnet - dt, 0);
+
   updateCat(game.cat, dt, input);
 
   game.spawnTimer += dt;
-  while (game.spawnTimer >= ITEM.spawnInterval) {
-    game.spawnTimer -= ITEM.spawnInterval;
-    spawnItem(game);
+  let interval = difficultyAt(game.elapsed).spawnInterval;
+  while (game.spawnTimer >= interval) {
+    game.spawnTimer -= interval;
+    spawnRandomItem(game);
+    interval = difficultyAt(game.elapsed).spawnInterval;
   }
 
   const catBox = hitbox(game.cat);
-  game.items = game.items.filter((item) => {
+  const remaining = [];
+  for (const item of game.items) {
     item.y += item.speed * dt;
+    if (game.magnet > 0 && ITEM_TYPES[item.type].kind === 'fish') pullTowardCat(game, item, dt);
+
     if (overlaps(catBox, hitbox(item))) {
-      game.score += item.points;
-      game.caught += 1;
-      return false;
+      onCatch(game, item);
+      game.pool.push(item);
+    } else if (item.y >= WORLD.height) {
+      onFallOut(game, item);
+      game.pool.push(item);
+    } else {
+      remaining.push(item);
     }
-    if (item.y >= WORLD.height) {
-      game.missed += 1;
-      return false;
-    }
-    return true;
-  });
+  }
+  game.items = remaining;
 }

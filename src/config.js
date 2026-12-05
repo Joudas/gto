@@ -12,10 +12,29 @@ export const CAT = Object.freeze({
 
 export const ITEM = Object.freeze({
   size: 40,
-  fallSpeed: 180,
-  spawnInterval: 1.1,
-  points: 10,
 });
 
 /** Hitboxes are this fraction of the sprite size, so near misses feel fair. */
 export const HITBOX_SCALE = 0.7;
+
+export const LIVES = Object.freeze({ start: 3, max: 5 });
+
+/** Seconds of blinking after losing a life, during which bad items are ignored. */
+export const INVULNERABLE_TIME = 1;
+
+/** Yarn ball power-up: fish are pulled toward the cat. */
+export const MAGNET = Object.freeze({ duration: 5, pullSpeed: 360 });
+
+/** Catches in a row needed for each multiplier, highest first. */
+export const COMBO_STEPS = Object.freeze([
+  { streak: 30, multiplier: 4 },
+  { streak: 15, multiplier: 3 },
+  { streak: 5, multiplier: 2 },
+]);
+
+/** Difficulty rises in steps with elapsed run time, each value capped. */
+export const DIFFICULTY = Object.freeze({
+  fallSpeed: { start: 180, step: 6, everySeconds: 5, max: 480 },
+  spawnInterval: { start: 1.1, step: -0.03, everySeconds: 5, min: 0.45 },
+  badShare: { start: 0.3, step: 0.01, everySeconds: 10, max: 0.45 },
+});

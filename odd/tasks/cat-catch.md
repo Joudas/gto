@@ -14,6 +14,13 @@ Branch: feat/skeleton (milestone 1). Delivery: ask-on-risk. Test runner: Vitest 
 - S7: Controls from design doc: touch/mouse "Cat moves toward the finger's x with a max speed (no teleport)"; "Arrow keys or A / D: Constant speed left / right"; "All input goes through one Input module that outputs a single target x"; "Use **Pointer Events**".
 - S8: Collision from design doc: "The cat catches an item when their hitboxes overlap." and "Hitboxes: smaller than the sprites (about 70%)".
 - S9: Score from design doc: "Small fish | Good | +10 points". Items spawn "at random x positions at the top and fall straight down"; start values "Fall speed 180 px/s", "Spawn interval 1.1 s". Missed fish: "no penalty in the MVP".
+- S10 (milestone 3, "Rules"): "all 7 item types, lives, combo, invulnerability, difficulty curve, game over, high score."
+- S11: Item table from design doc: Small fish +10 (50%); Big fish "+25 points, falls faster" (15%); Golden fish "+100 points, rare" (3%); Cucumber "Lose 1 life" (20%); Water drop "Lose 1 life" (10%); Yarn ball "Magnet: fish fly to the cat for 5 s" (1%); Milk bowl "+1 life (max 5)" (1%). "The run ends when the cat has lost all 3 lives."
+- S12: Combo: "each catch in a row raises a multiplier (x1, x2 at 5, x3 at 15, x4 at 30). A bad item or a miss resets it." Missed fish: "it only breaks the combo."
+- S13: "Invulnerability: 1 s of blinking after losing a life".
+- S14: Difficulty: "Fall speed 180 px/s, +6 px/s every 5 s, cap 480 px/s"; "Spawn interval 1.1 s, −0.03 s every 5 s, cap 0.45 s"; "Bad item share 30%, +1% every 10 s, cap 45%".
+- S15: "High score is saved in `localStorage`, wrapped in try/catch (private browsing can block it)." Game over shows "final score, best score, \"New record!\" badge" (full screen in milestone 4; milestone 3 uses a simple overlay with tap to restart).
+- S16: "Object pooling for falling items: reuse objects instead of creating new ones".
 
 ## Tasks
 
@@ -24,9 +31,13 @@ Branch: feat/skeleton (milestone 1). Delivery: ask-on-risk. Test runner: Vitest 
 | T3 | S4, S5 | inline | done | GREEN: test/viewport.test.js 7 tests; browser check 375x812 @2x → canvas 750x1333, letterboxed, touch-action none |
 | T4 | S6, S7 | inline | done | RED: 4 new test files failed (no modules); GREEN: input 7 + cat 6 tests; browser: mouse over left bar moves cat left, ArrowRight moves it right |
 | T5 | S6, S8, S9 | inline | done | GREEN: collision 5 + game 6 tests; browser: score reached 20 catching boxes |
+| T6 | S10, S11, S14 | inline | done | RED: items/difficulty files failed (no module); GREEN: items 4 + difficulty 4 tests |
+| T7 | S10, S12, S13, S16 | inline | done | RED: 17 game tests failed; GREEN: game 19 tests; browser: 58 s simulated run ended with 0 lives, score 190 |
+| T8 | S10, S15 | inline | done | GREEN: storage 6 tests; browser: localStorage catCatch.highScore = 190, "New record!" shown, tap restarts |
 
 ## Log
 
 - L1 (2026-12-04): "Sí, continua con el milestone 1" (user accepted the default open decisions: vanilla Canvas + Vite, plain JavaScript, English UI, GitHub Pages).
 - L2 (2026-12-04): Milestone 1 done. Tests 13/13 pass, build OK, checked in browser at desktop and 375x812 mobile. Engram mirror pending (memory tool unavailable this session). Next: milestone 2, core loop with boxes (input module, one falling item, collision, score).
 - L3 (2026-12-05): "Empieza con el milestone 2". Done on branch feat/core-loop: tests 37/37, build OK, browser check with mouse and keyboard. Pointer events listen on window so the side bars also steer (touch-action none on body). Cat follow speed set to 900 px/s (design doc gave no number). Object pooling deferred to milestone 3. Real-phone touch test still pending. Next: milestone 3, rules (7 item types, lives, combo, invulnerability, difficulty curve, game over, high score).
+- L4 (2026-12-05): "Start milestone 3". Done on branch feat/rules: tests 63/63, build OK. Choices made where the doc gave no number: big fish falls 1.3x, magnet pull 360 px/s, bad items caught while invulnerable are consumed without penalty, power-ups keep a fixed 1% each as bad share rises (fish share shrinks), only missed fish break the combo. Added a dev-only `window.__catCatch` hook (step frames by hand) because the hidden preview pane pauses the game; verified it is stripped from the production build. Next: milestone 4, screens (title, pause, game over, settings, scene manager).
