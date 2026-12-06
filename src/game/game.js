@@ -1,10 +1,10 @@
 // Pure game state and rules. No DOM, canvas or audio here, so it is unit tested.
-import { COMBO_STEPS, INVULNERABLE_TIME, ITEM, LIVES, MAGNET, POPUP, SHAKE } from '../config.js';
+import { ACCEL, BAD_CLUSTER, COMBO_STEPS, INVULNERABLE_TIME, ITEM, LEVEL, LIVES, MAGNET, POPUP, SHAKE, SPIN } from '../config.js';
 import { WORLD } from '../core/viewport.js';
 import { createCat, updateCat } from './cat.js';
 import { hitbox, overlaps } from './collision.js';
-import { difficultyAt } from './difficulty.js';
-import { ITEM_TYPES, pickItemType } from './items.js';
+import { badGroupSize, difficultyAt, levelAt, milkAllowed } from './difficulty.js';
+import { ITEM_TYPES, pickBadType, pickItemType } from './items.js';
 
 /** @param {{rng?: () => number}} options rng returns [0, 1); injectable for tests */
 export function createGame({ rng = Math.random } = {}) {
@@ -14,6 +14,9 @@ export function createGame({ rng = Math.random } = {}) {
     items: [],
     pool: [],
     elapsed: 0,
+    level: 1,
+    /** Seconds left of the "Level N" banner. */
+    levelBanner: 0,
     spawnTimer: 0,
     score: 0,
     streak: 0,
@@ -64,14 +67,58 @@ export function addItem(game, type, x, y) {
   item.width = ITEM.size;
   item.height = ITEM.size;
   item.speed = difficultyAt(game.elapsed).fallSpeed * ITEM_TYPES[type].speedMultiplier;
+  // Pooled objects keep old values, so every optional field is reset here.
+  item.angle = 0;
+  item.spin = 0;
+  item.accelAtY = null;
+  item.accelFactor = 1;
   game.items.push(item);
   return item;
 }
 
+const between = (range, t) => range.min + (range.max - range.min) * t;
+
+/** Gives a freshly spawned item a spin and, for bad items, a mid-fall speed-up. Chances grow with time. */
+function addTwists(game, item, { spinChance, accelChance }) {
+  const { rng } = game;
+  if (rng() < spinChance) {
+    const direction = rng() < 0.5 ? -1 : 1;
+    item.spin = direction * between({ min: SPIN.minSpeed, max: SPIN.maxSpeed }, rng());
+  }
+  if (ITEM_TYPES[item.type].kind === 'bad' && rng() < accelChance) {
+    item.accelAtY = between(ACCEL.atY, rng()) * WORLD.height;
+    item.accelFactor = between(ACCEL.factor, rng());
+  }
+}
+
+/**
+ * x positions for `count` items in a row: each gap is wider than the cat's hitbox,
+ * so a group can always be dodged. `roll` in [0, 1) places the whole row.
+ */
+function groupPositions(rng, count, roll) {
+  const maxGap = (WORLD.width - count * ITEM.size) / (count - 1);
+  const gap = BAD_CLUSTER.minGap + rng() * (maxGap - BAD_CLUSTER.minGap);
+  const rowWidth = count * ITEM.size + (count - 1) * gap;
+  const start = roll * (WORLD.width - rowWidth);
+  return Array.from({ length: count }, (_, i) => start + i * (ITEM.size + gap));
+}
+
 function spawnRandomItem(game) {
-  const x = game.rng() * (WORLD.width - ITEM.size);
-  const type = pickItemType(game.rng, difficultyAt(game.elapsed).badShare);
-  addItem(game, type, x, -ITEM.size);
+  const difficulty = difficultyAt(game.elapsed);
+  const level = levelAt(game.elapsed);
+  const roll = game.rng();
+  const type = pickItemType(game.rng, difficulty.badShare, difficulty.yarnWeight, milkAllowed(level) ? 1 : 0);
+  const groupSize = ITEM_TYPES[type].kind === 'bad' ? badGroupSize(level) : 1;
+
+  if (groupSize === 1) {
+    addTwists(game, addItem(game, type, roll * (WORLD.width - ITEM.size), -ITEM.size), difficulty);
+    return;
+  }
+  const xs = groupPositions(game.rng, groupSize, roll);
+  xs.forEach((x, i) => {
+    const itemType = i === 0 ? type : pickBadType(game.rng);
+    addTwists(game, addItem(game, itemType, x, -ITEM.size), difficulty);
+  });
 }
 
 function onCatch(game, item) {
@@ -124,6 +171,13 @@ export function updateGame(game, dt, input) {
   if (game.over) return;
 
   game.elapsed += dt;
+  game.levelBanner = Math.max(game.levelBanner - dt, 0);
+  const level = levelAt(game.elapsed);
+  if (level > game.level) {
+    game.level = level;
+    game.levelBanner = LEVEL.bannerSeconds;
+    game.events.push('levelUp');
+  }
   game.invulnerable = Math.max(game.invulnerable - dt, 0);
   game.magnet = Math.max(game.magnet - dt, 0);
   game.shake = Math.max(game.shake - dt, 0);
@@ -143,6 +197,11 @@ export function updateGame(game, dt, input) {
   const remaining = [];
   for (const item of game.items) {
     item.y += item.speed * dt;
+    item.angle += item.spin * dt;
+    if (item.accelAtY !== null && item.y >= item.accelAtY) {
+      item.speed *= item.accelFactor;
+      item.accelAtY = null; // speeds up once
+    }
     if (game.magnet > 0 && ITEM_TYPES[item.type].kind === 'fish') pullTowardCat(game, item, dt);
 
     if (overlaps(catBox, hitbox(item))) {

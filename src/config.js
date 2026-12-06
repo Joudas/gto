@@ -51,9 +51,31 @@ export const GAME_OVER_INPUT_DELAY = 0.6;
 /** Reset high score needs a second tap within this many seconds. */
 export const RESET_CONFIRM_TIME = 3;
 
-/** Difficulty rises in steps with elapsed run time, each value capped. */
+/**
+ * Difficulty rises smoothly from `start` to `end` over `rampSeconds`, then stays at `end`.
+ * yarnWeight scales the yarn ball spawn weight; the two chances are per spawned item.
+ */
 export const DIFFICULTY = Object.freeze({
-  fallSpeed: { start: 180, step: 6, everySeconds: 5, max: 480 },
-  spawnInterval: { start: 1.1, step: -0.03, everySeconds: 5, min: 0.45 },
-  badShare: { start: 0.3, step: 0.01, everySeconds: 10, max: 0.45 },
+  rampSeconds: 240,
+  fallSpeed: { start: 180, end: 500 },
+  spawnInterval: { start: 1.1, end: 0.4 },
+  badShare: { start: 0.3, end: 0.5 },
+  yarnWeight: { start: 1, end: 0.4 },
+  spinChance: { start: 0, end: 0.6 },
+  accelChance: { start: 0, end: 0.5 },
 });
+
+/** Spinning items: rotation speed range, rad/s (direction is random). Visual only. */
+export const SPIN = Object.freeze({ minSpeed: 2, maxSpeed: 6 });
+
+/** Bad items that speed up once mid-fall: trigger height as a fraction of the world, and speed factor. */
+export const ACCEL = Object.freeze({
+  atY: { min: 0.25, max: 0.55 },
+  factor: { min: 1.4, max: 1.8 },
+});
+
+/** A new level every `everySeconds`; the banner shows for `bannerSeconds`. */
+export const LEVEL = Object.freeze({ everySeconds: 30, bannerSeconds: 1.5 });
+
+/** Bad items can fall side by side: pairs from this level on, triples at the last level. */
+export const BAD_CLUSTER = Object.freeze({ pairFromLevel: 5, minGap: 60 });

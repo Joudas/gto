@@ -1,6 +1,7 @@
 // Shared canvas drawing in world units. Placeholder shapes until milestone 5 brings sprites.
-import { CAT_SPRITE_SCALE } from '../config.js';
+import { CAT_SPRITE_SCALE, LEVEL } from '../config.js';
 import { WORLD } from '../core/viewport.js';
+import { MAX_LEVEL } from '../game/difficulty.js';
 import { comboMultiplier } from '../game/game.js';
 import { ITEM_TYPES } from '../game/items.js';
 import { popupAlpha } from './effects.js';
@@ -56,13 +57,24 @@ export function drawCatSprite(ctx, { centerX, bottom, facing = -1, animation, se
 
 function drawItem(ctx, item) {
   const image = spriteImage('items');
+  const spinning = item.angle !== 0;
+  if (spinning) {
+    ctx.save();
+    ctx.translate(item.x + item.width / 2, item.y + item.height / 2);
+    ctx.rotate(item.angle);
+    ctx.translate(-item.width / 2, -item.height / 2);
+  }
+  // Spinning items are drawn around their own origin; still ones keep pixel-snapped positions.
+  const x = spinning ? 0 : Math.round(item.x);
+  const y = spinning ? 0 : Math.round(item.y);
   if (!image) {
     ctx.fillStyle = ITEM_TYPES[item.type].color;
-    ctx.fillRect(item.x, item.y, item.width, item.height);
-    return;
+    ctx.fillRect(x, y, item.width, item.height);
+  } else {
+    const s = ITEM_SHEET.frameSize;
+    ctx.drawImage(image, itemFrame(item.type) * s, 0, s, s, x, y, item.width, item.height);
   }
-  const s = ITEM_SHEET.frameSize;
-  ctx.drawImage(image, itemFrame(item.type) * s, 0, s, s, Math.round(item.x), Math.round(item.y), item.width, item.height);
+  if (spinning) ctx.restore();
 }
 
 /** Placeholder box cat, used only until the sprite sheet has loaded. */
@@ -148,6 +160,15 @@ export function drawHud(ctx, game, pauseButton) {
   for (let i = 0; i < game.lives; i++) drawHeart(ctx, pauseButton.x - 18 - i * 26, 22, 20);
 
   drawPauseButton(ctx, pauseButton);
+}
+
+/** Short "Level N" banner under the HUD that fades out. */
+export function drawLevelBanner(ctx, game) {
+  if (game.levelBanner <= 0) return;
+  const text = game.level >= MAX_LEVEL ? 'Max level!' : `Level ${game.level}`;
+  ctx.globalAlpha = Math.min(game.levelBanner / (LEVEL.bannerSeconds / 2), 1);
+  drawText(ctx, text, WORLD.width / 2, 110, { size: 24, bold: true, color: COLORS.accent });
+  ctx.globalAlpha = 1;
 }
 
 export function drawPauseButton(ctx, { x, y, width, height }) {

@@ -23,10 +23,14 @@ const groupTotal = (kind) =>
 /**
  * Spawn probability per type. Power-ups keep a fixed weight, bad items share
  * `badShare`, and fish split the rest in their base proportions.
+ * `yarnScale` multiplies the yarn ball weight (it gets rarer as the run goes on);
+ * `milkScale` does the same for the milk bowl (0 removes it).
  */
-export function itemWeights(badShare) {
+export function itemWeights(badShare, yarnScale = 1, milkScale = 1) {
+  const scaleOf = (type) => (type.effect === 'magnet' ? yarnScale : type.effect === 'life' ? milkScale : 1);
+  const powerWeight = (id) => ITEM_TYPES[id].weight * scaleOf(ITEM_TYPES[id]);
   const powerShare = TYPE_IDS.filter((id) => ITEM_TYPES[id].kind === 'power').reduce(
-    (sum, id) => sum + ITEM_TYPES[id].weight,
+    (sum, id) => sum + powerWeight(id),
     0,
   );
   const fishShare = 1 - badShare - powerShare;
@@ -36,7 +40,7 @@ export function itemWeights(badShare) {
   return Object.fromEntries(
     TYPE_IDS.map((id) => {
       const type = ITEM_TYPES[id];
-      if (type.kind === 'power') return [id, type.weight];
+      if (type.kind === 'power') return [id, powerWeight(id)];
       if (type.kind === 'bad') return [id, (type.baseWeight / badTotal) * badShare];
       return [id, (type.baseWeight / fishTotal) * fishShare];
     }),
@@ -44,12 +48,24 @@ export function itemWeights(badShare) {
 }
 
 /** Picks a type id with one call to rng() (uniform in [0, 1)). */
-export function pickItemType(rng, badShare) {
-  const weights = itemWeights(badShare);
+export function pickItemType(rng, badShare, yarnScale = 1, milkScale = 1) {
+  const weights = itemWeights(badShare, yarnScale, milkScale);
   let roll = rng();
   for (const id of TYPE_IDS) {
     roll -= weights[id];
     if (roll < 0) return id;
   }
   return TYPE_IDS.at(-1); // guards against floating-point leftovers
+}
+
+const BAD_IDS = TYPE_IDS.filter((id) => ITEM_TYPES[id].kind === 'bad');
+
+/** Picks a bad type id with one call to rng(), in the bad items' base proportions. */
+export function pickBadType(rng) {
+  let roll = rng() * groupTotal('bad');
+  for (const id of BAD_IDS) {
+    roll -= ITEM_TYPES[id].baseWeight;
+    if (roll < 0) return id;
+  }
+  return BAD_IDS.at(-1);
 }

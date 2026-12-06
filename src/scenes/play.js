@@ -1,7 +1,7 @@
 import { HINT_TIME } from '../config.js';
 import { WORLD } from '../core/viewport.js';
 import { createGame, drainEvents, updateGame } from '../game/game.js';
-import { COLORS, drawHud, drawText, drawWorld } from '../render/draw.js';
+import { COLORS, drawHud, drawLevelBanner, drawText, drawWorld } from '../render/draw.js';
 import { shakeOffset } from '../render/effects.js';
 import { BUTTONS } from '../ui/layout.js';
 
@@ -49,6 +49,7 @@ export function createPlayScene(app) {
       drawWorld(ctx, app.game);
       ctx.restore();
       drawHud(ctx, app.game, BUTTONS.pause);
+      drawLevelBanner(ctx, app.game);
       if (hintLeft > 0) {
         ctx.fillStyle = 'rgba(43, 35, 64, 0.8)';
         ctx.fillRect(20, 250, WORLD.width - 40, 90);

@@ -5,6 +5,7 @@ import { createInput } from './core/input.js';
 import { createLoop } from './core/loop.js';
 import { defaultStorage } from './core/storage.js';
 import { fitViewport } from './core/viewport.js';
+import { levelAt } from './game/difficulty.js';
 import { CAT_SHEET, ITEM_SHEET, setSpriteImages } from './render/sprites.js';
 
 const canvas = document.getElementById('game');
@@ -90,6 +91,11 @@ if (import.meta.env.DEV) {
       render();
     },
     render,
+    /** Jumps the current run to `seconds` of elapsed time, to try late-game difficulty quickly. */
+    skipTo(seconds) {
+      app.game.elapsed = seconds;
+      app.game.level = levelAt(seconds);
+    },
   };
 }
 
